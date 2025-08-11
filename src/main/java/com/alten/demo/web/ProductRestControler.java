@@ -3,9 +3,11 @@ package com.alten.demo.web;
 
 import com.alten.demo.entities.Product;
 import com.alten.demo.repository.ProductRepository;
+import com.alten.demo.services.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +22,11 @@ public class ProductRestControler {
 
     private static final Logger log = LoggerFactory.getLogger(ProductRestControler.class);
     private final ProductRepository productRepository;
+    private final ProductService productService;
 
-    public ProductRestControler(ProductRepository productRepository) {
+    public ProductRestControler(ProductRepository productRepository, ProductService productService) {
         this.productRepository = productRepository;
+        this.productService = productService;
     }
 
     @Operation(summary = "Liste tous les produits")
@@ -59,10 +63,15 @@ public class ProductRestControler {
     })
     @PreAuthorize("authentication.name == 'admin@admin.com'")
     @PostMapping("/products")
-    public ResponseEntity<Product> createProduct(@RequestBody Product product) {
-        Product savedProduct = productRepository.save(product);
-        log.info("Produit créé avec succès, id={}, nom={}", savedProduct.getId(), savedProduct.getName());
-        return ResponseEntity.status(201).body(savedProduct);
+    public ResponseEntity<?> createProduct(@RequestBody Product product) {
+        try {
+            Product savedProduct = productService.createProduct(product);
+            log.info("Produit créé avec succès, id={}, nom={}", savedProduct.getId(), savedProduct.getName());
+            return ResponseEntity.status(201).body(savedProduct);
+        } catch (IllegalArgumentException e) {
+            log.warn("Erreur création produit : {}", e.getMessage());
+            return ResponseEntity.status(400).body(e.getMessage());  // 400 Bad Request(Conflict pour doublon)
+        }
     }
 
     @Operation(summary = "Modifier un produit (admin uniquement)")
@@ -106,12 +115,5 @@ public class ProductRestControler {
             return ResponseEntity.status(500).body("Erreur lors de la suppression du produit");
         }
     }
-
- /*   @PreAuthorize("authentication.name == 'admin@admin.com'")
-    @DeleteMapping("/products/{id}")
-    public void deleteProduct(@PathVariable Long id) {
-        productRepository.deleteById(id);
-    }
-*/
 
 }

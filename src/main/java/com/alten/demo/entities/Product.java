@@ -1,5 +1,6 @@
 package com.alten.demo.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import lombok.*;
@@ -7,6 +8,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @NoArgsConstructor
@@ -20,6 +23,7 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true, nullable = false)
     private  String code;
 
     private String name;
@@ -49,9 +53,7 @@ public class Product {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    public enum InventoryStatus {
-        INSTOCK,
-        LOWSTOCK,
-        OUTOFSTOCK
-    }
+    @OneToMany(mappedBy = "product", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    @JsonIgnore
+    private Set<WishlistItem> wishlistItems = new HashSet<>();
 }

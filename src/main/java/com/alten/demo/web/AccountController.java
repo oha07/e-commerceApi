@@ -31,7 +31,7 @@ public class AccountController {
     @Operation(summary = "Créer un nouveau compte utilisateur")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Compte créé avec succès"),
-            @ApiResponse(responseCode = "409", description = "Un compte avec cet email existe déjà")
+            @ApiResponse(responseCode = "400", description = "Un compte avec cet email existe déjà")
     })
     @PostMapping
     public ResponseEntity<?> createAccount(@RequestBody Customer customer) {
@@ -41,7 +41,7 @@ public class AccountController {
         if (customerExist.isPresent()) {
             log.warn("Tentative de création de compte avec un email déjà existant : {}", customer.getEmail());
             return ResponseEntity
-                    .status(409)
+                    .status(400)
                     .body("Un compte avec cet email existe déjà.");
         }
 
